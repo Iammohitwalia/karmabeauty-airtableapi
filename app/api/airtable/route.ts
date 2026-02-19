@@ -78,6 +78,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
+    console.log("[POST /api/airtable] Raw body received:", JSON.stringify(body, null, 2));
+    console.log("[POST /api/airtable] Body keys:", Object.keys(body));
+    console.log("[POST /api/airtable] Attachment value:", body["Attachment"]);
+
     const allowedFields = [
       "Full Name",
       "Email",
@@ -92,6 +96,8 @@ export async function POST(request: NextRequest) {
       if (body[key] !== undefined) fields[key] = body[key];
     }
 
+    console.log("[POST /api/airtable] Fields to send to Airtable:", JSON.stringify(fields, null, 2));
+
     if (Object.keys(fields).length === 0) {
       return NextResponse.json(
         { error: "No valid fields provided" },
@@ -102,8 +108,11 @@ export async function POST(request: NextRequest) {
     const base = new Airtable({ apiKey: token }).base(baseId);
     const created = await base(tableName).create(fields);
 
+    console.log("[POST /api/airtable] Record created:", created.getId());
+
     return NextResponse.json(
       {
+        received: body,
         data: {
           id: created.getId(),
           ...created.fields,
@@ -112,6 +121,7 @@ export async function POST(request: NextRequest) {
       { status: 201, headers: corsHeaders }
     );
   } catch (error) {
+    console.error("[POST /api/airtable] Error:", error);
     return NextResponse.json(
       { error: "Failed to create record in Airtable" },
       { status: 500, headers: corsHeaders }
